@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Join – Roblox Rivals Private Server</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{min-height:100vh;display:flex;align-items:center;justify-content:center;
+      background:#0a0a0f;font-family:'Segoe UI',sans-serif;overflow:hidden}
+    body::before{content:'';position:fixed;inset:0;
+      background:linear-gradient(rgba(255,68,0,.05) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(255,68,0,.05) 1px,transparent 1px);
+      background-size:40px 40px;animation:grid 8s linear infinite;pointer-events:none}
+    @keyframes grid{100%{background-position:40px 40px}}
+    .card{background:rgba(15,15,25,.97);border:1px solid rgba(255,68,0,.3);
+      border-radius:20px;padding:50px 44px;text-align:center;max-width:440px;width:90%;
+      box-shadow:0 0 60px rgba(255,68,0,.15)}
+    .icon{width:64px;height:64px;background:linear-gradient(135deg,#ff4400,#ff6600);
+      border-radius:16px;display:flex;align-items:center;justify-content:center;
+      margin:0 auto 22px;font-size:28px;box-shadow:0 0 28px rgba(255,68,0,.4)}
+    h2{font-size:22px;font-weight:800;color:#fff;margin-bottom:8px}
+    .sub{font-size:13px;color:rgba(255,255,255,.4);margin-bottom:32px}
+    #step-confirm p{font-size:14px;color:rgba(255,255,255,.65);line-height:1.7;margin-bottom:28px}
+    #step-confirm p strong{color:#ff6600}
+    #step-username,#step-waiting{display:none}
+    input{width:100%;padding:14px 16px;background:rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#fff;
+      font-size:15px;outline:none;transition:border .2s;margin-bottom:10px}
+    input:focus{border-color:#ff4400}
+    input::placeholder{color:rgba(255,255,255,.25)}
+    .err{color:#ff4466;font-size:12px;margin-bottom:10px;display:none}
+    .spinner{width:48px;height:48px;border:3px solid rgba(255,68,0,.2);
+      border-top-color:#ff4400;border-radius:50%;animation:spin .8s linear infinite;
+      margin:0 auto 20px}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    #step-waiting p{font-size:14px;color:rgba(255,255,255,.5);line-height:1.7}
+    #wname{color:#ff6600;font-weight:700}
+    .btn{width:100%;padding:15px;background:linear-gradient(135deg,#ff4400,#ff6600);
+      color:#fff;font-size:15px;font-weight:700;border:none;border-radius:12px;
+      cursor:pointer;text-transform:uppercase;letter-spacing:.5px;
+      box-shadow:0 4px 20px rgba(255,68,0,.4);transition:transform .15s,box-shadow .15s}
+    .btn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(255,68,0,.55)}
+    .cfg-warn{position:fixed;top:16px;left:50%;transform:translateX(-50%);
+      background:#ff4400;color:#fff;padding:10px 20px;border-radius:10px;
+      font-size:13px;font-weight:700;z-index:999;display:none;white-space:nowrap}
+  </style>
+</head>
+<body>
+<div class="cfg-warn" id="cfg-warn">⚠️ Firebase not configured — fill in your config in each HTML file.</div>
+
+<div class="card">
+  <div class="icon">⚔️</div>
+  <h2>Rivals Private Server</h2>
+  <p class="sub">Host approval required to enter</p>
+
+  <div id="step-confirm">
+    <p>You've been invited to a <strong>Rivals Private Server</strong>.<br>
+    Press <strong>Confirm</strong> to proceed and enter your Roblox username.
+    The host will review your request.</p>
+    <button class="btn" onclick="showUsername()">✅ &nbsp;Confirm</button>
+  </div>
+
+  <div id="step-username">
+    <input id="uname" type="text" placeholder="Enter your Roblox username" maxlength="30"/>
+    <p class="err" id="err">Please enter a username.</p>
+    <button class="btn" onclick="submitRequest()">Enter</button>
+  </div>
+
+  <div id="step-waiting">
+    <div class="spinner"></div>
+    <p>Waiting for the server host to accept<br>your join request, <span id="wname"></span>…</p>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script>
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  PASTE YOUR FIREBASE CONFIG HERE                            ║
+// ║  Firebase Console → Project Settings → Your Apps → Config  ║
+// ╚══════════════════════════════════════════════════════════════╝
+const firebaseConfig = {
+  apiKey:            "PASTE_HERE",
+  authDomain:        "PASTE_HERE",
+  databaseURL:       "PASTE_HERE",
+  projectId:         "PASTE_HERE",
+  storageBucket:     "PASTE_HERE",
+  messagingSenderId: "PASTE_HERE",
+  appId:             "PASTE_HERE"
+};
+
+if (Object.values(firebaseConfig).some(v => v === "PASTE_HERE")) {
+  document.getElementById('cfg-warn').style.display = 'block';
+}
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+let myRef = null;
+
+function showUsername() {
+  document.getElementById('step-confirm').style.display = 'none';
+  document.getElementById('step-username').style.display = 'block';
+  document.getElementById('uname').focus();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('step-username').style.display !== 'none')
+    submitRequest();
+});
+
+function submitRequest() {
+  const username = document.getElementById('uname').value.trim();
+  if (!username) { document.getElementById('err').style.display = 'block'; return; }
+  document.getElementById('err').style.display = 'none';
+  document.getElementById('wname').textContent = username;
+  document.getElementById('step-username').style.display = 'none';
+  document.getElementById('step-waiting').style.display  = 'block';
+
+  myRef = db.ref('requests').push({ username, status: 'pending', createdAt: Date.now() });
+
+  myRef.on('value', snap => {
+    const data = snap.val();
+    if (!data) return;
+    if (data.status === 'accepted') { myRef.remove(); window.location.href = data.serverLink; }
+    if (data.status === 'declined') { myRef.remove(); window.location.href = 'declined.html'; }
+  });
+}
+</script>
+</body>
+</html>

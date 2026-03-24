@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Host Panel – Rivals Private Server</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{min-height:100vh;background:#0a0a0f;font-family:'Segoe UI',sans-serif;
+      color:#fff;padding:30px 20px}
+    header{max-width:680px;margin:0 auto 36px;display:flex;align-items:center;gap:16px}
+    .logo{width:52px;height:52px;background:linear-gradient(135deg,#ff4400,#ff6600);
+      border-radius:14px;display:flex;align-items:center;justify-content:center;
+      font-size:24px;box-shadow:0 0 20px rgba(255,68,0,.35)}
+    header h1{font-size:20px;font-weight:800}
+    header p{font-size:12px;color:rgba(255,255,255,.4);margin-top:3px}
+    .status-bar{max-width:680px;margin:0 auto 28px;background:rgba(255,255,255,.03);
+      border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:14px 20px;
+      display:flex;align-items:center;justify-content:space-between;
+      font-size:13px;color:rgba(255,255,255,.5)}
+    .dot{width:8px;height:8px;border-radius:50%;background:#44ff88;
+      display:inline-block;margin-right:7px;animation:pulse 1.5s ease infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+    .queue-label{max-width:680px;margin:0 auto 14px;font-size:11px;font-weight:700;
+      color:rgba(255,255,255,.3);letter-spacing:2px;text-transform:uppercase}
+    #queue{max-width:680px;margin:0 auto}
+    .empty{background:rgba(255,255,255,.03);border:1px dashed rgba(255,255,255,.1);
+      border-radius:14px;padding:48px;text-align:center;color:rgba(255,255,255,.2);font-size:14px}
+    .card{background:rgba(15,15,25,.97);border:1px solid rgba(255,68,0,.2);
+      border-radius:14px;padding:20px 22px;margin-bottom:14px;
+      display:flex;align-items:center;gap:16px;animation:fadeIn .25s ease}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}}
+    .avatar{width:44px;height:44px;background:linear-gradient(135deg,#ff4400,#ff6600);
+      border-radius:12px;display:flex;align-items:center;justify-content:center;
+      font-size:18px;flex-shrink:0}
+    .info{flex:1}
+    .info strong{font-size:15px;font-weight:700}
+    .info span{font-size:12px;color:rgba(255,255,255,.35);display:block;margin-top:2px}
+    .actions{display:flex;gap:10px;flex-shrink:0}
+    .acc,.dec{padding:9px 20px;border:none;border-radius:9px;
+      font-size:13px;font-weight:700;cursor:pointer;transition:transform .1s}
+    .acc{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;
+      box-shadow:0 3px 12px rgba(34,197,94,.3)}
+    .dec{background:rgba(255,68,68,.15);border:1px solid rgba(255,68,68,.3);color:#ff6666}
+    .acc:hover,.dec:hover{transform:scale(1.05)}
+    /* Modal */
+    .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);
+      backdrop-filter:blur(4px);align-items:center;justify-content:center;z-index:100}
+    .overlay.show{display:flex}
+    .modal{background:#0f0f19;border:1px solid rgba(255,68,0,.35);border-radius:18px;
+      padding:36px 32px;max-width:420px;width:90%;text-align:center;
+      box-shadow:0 0 60px rgba(255,68,0,.2)}
+    .modal h3{font-size:18px;margin-bottom:10px}
+    .modal p{font-size:13px;color:rgba(255,255,255,.45);margin-bottom:24px;line-height:1.6}
+    .modal input{width:100%;padding:13px 15px;background:rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#fff;
+      font-size:14px;outline:none;margin-bottom:18px;transition:border .2s}
+    .modal input:focus{border-color:#ff4400}
+    .modal input::placeholder{color:rgba(255,255,255,.22)}
+    .modal-err{color:#ff4466;font-size:12px;margin-bottom:12px;display:none}
+    .modal-btns{display:flex;gap:10px}
+    .send{flex:1;padding:13px;background:linear-gradient(135deg,#22c55e,#16a34a);
+      color:#fff;font-size:14px;font-weight:700;border:none;border-radius:10px;
+      cursor:pointer;transition:transform .1s}
+    .send:hover{transform:scale(1.03)}
+    .cancel{padding:13px 18px;background:rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.5);
+      border-radius:10px;font-size:14px;cursor:pointer}
+    .cfg-warn{position:fixed;top:16px;left:50%;transform:translateX(-50%);
+      background:#ff4400;color:#fff;padding:10px 20px;border-radius:10px;
+      font-size:13px;font-weight:700;z-index:999;display:none;white-space:nowrap}
+  </style>
+</head>
+<body>
+<div class="cfg-warn" id="cfg-warn">⚠️ Firebase not configured — fill in your config below.</div>
+
+<header>
+  <div class="logo">🛡️</div>
+  <div>
+    <h1>Host Panel – Rivals Private Server</h1>
+    <p>Review and manage join requests from players</p>
+  </div>
+</header>
+
+<div class="status-bar">
+  <div><span class="dot"></span>Connected to Firebase</div>
+  <div><span id="count">0</span> pending request(s)</div>
+</div>
+
+<div class="queue-label">Join Requests</div>
+<div id="queue">
+  <div class="empty" id="empty">🎮 No pending requests yet. Share the invite link and players will appear here.</div>
+</div>
+
+<!-- Accept modal -->
+<div class="overlay" id="modal">
+  <div class="modal">
+    <h3>✅ Accept Player</h3>
+    <p>Paste the Roblox private server link below.<br>The player will be redirected to it instantly.</p>
+    <input type="text" id="link-input" placeholder="https://www.roblox.com/games/..."/>
+    <p class="modal-err" id="modal-err">Please enter a link.</p>
+    <div class="modal-btns">
+      <button class="send" onclick="confirmAccept()">Send to Game →</button>
+      <button class="cancel" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script>
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  PASTE YOUR FIREBASE CONFIG HERE                            ║
+// ║  Firebase Console → Project Settings → Your Apps → Config  ║
+// ╚══════════════════════════════════════════════════════════════╝
+const firebaseConfig = {
+  apiKey:            "PASTE_HERE",
+  authDomain:        "PASTE_HERE",
+  databaseURL:       "PASTE_HERE",
+  projectId:         "PASTE_HERE",
+  storageBucket:     "PASTE_HERE",
+  messagingSenderId: "PASTE_HERE",
+  appId:             "PASTE_HERE"
+};
+
+if (Object.values(firebaseConfig).some(v => v === "PASTE_HERE")) {
+  document.getElementById('cfg-warn').style.display = 'block';
+}
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+let pendingId = null;
+const cards = {};
+
+// Listen to all requests in realtime
+db.ref('requests').on('child_added', snap => {
+  const data = snap.val();
+  if (data && data.status === 'pending') addCard(snap.key, data.username);
+});
+
+db.ref('requests').on('child_removed', snap => {
+  removeCard(snap.key);
+});
+
+function addCard(id, username) {
+  document.getElementById('empty')?.remove();
+  if (cards[id]) return;
+
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.id = 'card-' + id;
+  card.innerHTML = `
+    <div class="avatar">🎮</div>
+    <div class="info">
+      <strong>${esc(username)}</strong>
+      <span>Wants to join • Just now</span>
+    </div>
+    <div class="actions">
+      <button class="acc" onclick="openModal('${id}')">✅ Accept</button>
+      <button class="dec" onclick="decline('${id}')">✖ Decline</button>
+    </div>`;
+  document.getElementById('queue').prepend(card);
+  cards[id] = true;
+  updateCount();
+  beep();
+}
+
+function removeCard(id) {
+  document.getElementById('card-' + id)?.remove();
+  delete cards[id];
+  if (!document.querySelector('.card')) {
+    document.getElementById('queue').innerHTML =
+      '<div class="empty" id="empty">🎮 No pending requests yet. Share the invite link and players will appear here.</div>';
+  }
+  updateCount();
+}
+
+function updateCount() {
+  document.getElementById('count').textContent = Object.keys(cards).length;
+}
+
+function openModal(id) {
+  pendingId = id;
+  document.getElementById('link-input').value = '';
+  document.getElementById('modal-err').style.display = 'none';
+  document.getElementById('modal').classList.add('show');
+  document.getElementById('link-input').focus();
+}
+
+function closeModal() {
+  pendingId = null;
+  document.getElementById('modal').classList.remove('show');
+}
+
+function confirmAccept() {
+  const link = document.getElementById('link-input').value.trim();
+  if (!link) { document.getElementById('modal-err').style.display = 'block'; return; }
+  db.ref('requests/' + pendingId).update({ status: 'accepted', serverLink: link });
+  closeModal();
+}
+
+function decline(id) {
+  db.ref('requests/' + id).update({ status: 'declined' });
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('modal').classList.contains('show')) confirmAccept();
+  if (e.key === 'Escape') closeModal();
+});
+
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function beep() {
+  try {
+    const c = new (window.AudioContext||window.webkitAudioContext)();
+    const o = c.createOscillator(), g = c.createGain();
+    o.connect(g); g.connect(c.destination);
+    o.frequency.value = 880;
+    g.gain.setValueAtTime(0.3, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.3);
+    o.start(); o.stop(c.currentTime + 0.3);
+  } catch(e) {}
+}
+</script>
+</body>
+</html>
